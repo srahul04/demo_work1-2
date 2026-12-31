@@ -1,0 +1,21 @@
+copy any prompt for the project
+
+
+Paste this into Antigravity IDE:
+
+> ## Create a Cache Simulator Using the STAR Method
+>
+> Build a beginner-friendly computer architecture simulation as a responsive, single-page web app. Use **HTML, CSS, and vanilla JavaScript**, with the complete project in `index.html`. It should run by opening the file in a browser, without external libraries or a server.
+>
+> Organize the project explanation around the **STAR method**:
+>
+> - **Situation:** Explain that CPUs use small, fast caches to keep frequently needed data close to the processor.
+> - **Task:** Let the user simulate memory address requests and observe cache hits, misses, and replacements.
+> - **Action:** Implement a **FIFO (First In, First Out)** cache simulation. For every address, check whether it is already cached. If not, record a miss; when the cache is full, remove the oldest entry before adding the new address.
+> - **Result:** Show the simulation steps and summarize total accesses, hits, misses, and hit rate.
+>
+> Include an input for a comma-separated address sequence, a cache-capacity control, a **Run Simulation** button, and a **Reset** button. Prefill the address sequence with `1, 2, 3, 1, 4, 2, 5, 1`.
+>
+> Display the results in a readable table with the address, hit/miss outcome, and cache contents after each step. Add clear input validation, accessible labels, and a clean layout that works on desktop and mobile.
+>
+> Keep the code organized, include brief comments for the simulation logic, and make sure all controls work. Before finishing, verify that the example sequence runs correctly and that the hit rate is calculated as `hits ÷ total accesses × 100`.
