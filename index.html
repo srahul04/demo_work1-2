@@ -631,6 +631,24 @@
       color: #1e3a8a;
     }
 
+    /* Flowchart SVG */
+    .flowchart-wrap {
+      overflow-x: auto;
+      background: var(--surface-alt);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 18px 12px;
+      text-align: center;
+    }
+
+    .flowchart-svg {
+      width: 100%;
+      max-width: 820px;
+      height: auto;
+      display: block;
+      margin: 0 auto;
+    }
+
     footer {
       text-align: center;
       color: var(--text-muted);
@@ -891,6 +909,108 @@
         address <code>1</code> hits on Step 4, yet it is still evicted on Step 5 when <code>4</code> arrives because
         <code>1</code> was the <em>first</em> item loaded.
       </p>
+    </section>
+
+    <!-- FIFO Algorithm Flowchart -->
+    <section class="card" aria-labelledby="flowchart-heading">
+      <div class="card-title-row">
+        <div>
+          <h2 id="flowchart-heading">FIFO Simulation Flowchart</h2>
+          <span class="card-subtitle">Visual decision flow from input validation through cache lookup, eviction, and hit-rate calculation.</span>
+        </div>
+      </div>
+
+      <div class="flowchart-wrap">
+        <svg class="flowchart-svg" viewBox="0 0 820 560" role="img" aria-label="Flowchart of the FIFO cache simulation algorithm">
+          <defs>
+            <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+              <path d="M 0 1 L 10 5 L 0 9 z" fill="#475569" />
+            </marker>
+            <style>
+              .fc-text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 13px; fill: #162033; font-weight: 600; text-anchor: middle; dominant-baseline: middle; }
+              .fc-sub { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 11px; fill: #475569; font-weight: 500; text-anchor: middle; dominant-baseline: middle; }
+              .fc-label { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; font-size: 11.5px; font-weight: 700; fill: #334155; }
+              .fc-edge { fill: none; stroke: #475569; stroke-width: 2; marker-end: url(#arrow); }
+            </style>
+          </defs>
+
+          <!-- Start -->
+          <rect x="315" y="14" width="190" height="40" rx="20" fill="#1e3a8a" />
+          <text x="410" y="34" class="fc-text" style="fill:#ffffff;">Start Simulation</text>
+
+          <!-- Edge: Start -> Input -->
+          <line x1="410" y1="54" x2="410" y2="82" class="fc-edge" />
+
+          <!-- Input & Validate -->
+          <rect x="275" y="84" width="270" height="46" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+          <text x="410" y="101" class="fc-text">Read Sequence &amp; Capacity</text>
+          <text x="410" y="118" class="fc-sub">Validate 1–100 addresses, cap 1–16</text>
+
+          <!-- Edge: Input -> Validation error -->
+          <line x1="545" y1="107" x2="612" y2="107" class="fc-edge" />
+          <text x="562" y="99" class="fc-label" style="fill:#b91c1c;">Invalid</text>
+          <rect x="615" y="84" width="185" height="46" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="2" />
+          <text x="707" y="101" class="fc-text" style="fill:#991b1b;">Show Error Banner</text>
+          <text x="707" y="118" class="fc-sub">Wait for corrected input</text>
+
+          <!-- Edge: Input -> Next Address -->
+          <line x1="410" y1="130" x2="410" y2="162" class="fc-edge" />
+          <text x="420" y="149" class="fc-label" style="fill:#0f766e;">Valid</text>
+
+          <!-- Init & Loop -->
+          <rect x="290" y="164" width="240" height="44" rx="8" fill="#f1f5f9" stroke="#475569" stroke-width="2" />
+          <text x="410" y="180" class="fc-text">Next Address in Sequence</text>
+          <text x="410" y="196" class="fc-sub">Read addresses[i] (i = 0 … n − 1)</text>
+
+          <!-- Edge: Loop -> Hit Decision -->
+          <line x1="410" y1="208" x2="410" y2="236" class="fc-edge" />
+
+          <!-- Decision: Address in cache? -->
+          <polygon points="410,238 518,284 410,330 302,284" fill="#fffbeb" stroke="#b45309" stroke-width="2" />
+          <text x="410" y="278" class="fc-text">Address in</text>
+          <text x="410" y="294" class="fc-text">cache?</text>
+
+          <!-- HIT Branch (Left) -->
+          <line x1="302" y1="284" x2="215" y2="284" class="fc-edge" />
+          <text x="234" y="274" class="fc-label" style="fill:#0f766e;">Yes (HIT)</text>
+          <rect x="24" y="256" width="188" height="56" rx="8" fill="#e6f7f5" stroke="#0f766e" stroke-width="2" />
+          <text x="118" y="276" class="fc-text" style="fill:#0f766e;">Increment Hits</text>
+          <text x="118" y="295" class="fc-sub">Queue order unchanged</text>
+
+          <!-- MISS Branch (Right) -->
+          <line x1="518" y1="284" x2="585" y2="284" class="fc-edge" />
+          <text x="524" y="274" class="fc-label" style="fill:#b91c1c;">No (MISS)</text>
+          <rect x="588" y="256" width="210" height="56" rx="8" fill="#fef2f2" stroke="#b91c1c" stroke-width="2" />
+          <text x="693" y="276" class="fc-text" style="fill:#991b1b;">Increment Misses</text>
+          <text x="693" y="295" class="fc-sub">If full: evict oldest (shift)</text>
+
+          <!-- Insert New Address -->
+          <line x1="693" y1="312" x2="693" y2="346" class="fc-edge" />
+          <rect x="588" y="348" width="210" height="44" rx="8" fill="#eff6ff" stroke="#2563eb" stroke-width="2" />
+          <text x="693" y="370" class="fc-text">Insert at Back (push)</text>
+
+          <!-- Merge to Record Step -->
+          <path d="M 118 312 L 118 424 L 302 424" class="fc-edge" />
+          <path d="M 693 392 L 693 424 L 518 424" class="fc-edge" />
+
+          <rect x="305" y="400" width="210" height="48" rx="8" fill="#ffffff" stroke="#475569" stroke-width="2" />
+          <text x="410" y="418" class="fc-text">Record Step Result</text>
+          <text x="410" y="435" class="fc-sub">Outcome, eviction &amp; cache state</text>
+
+          <!-- Loop Back for More Addresses -->
+          <path d="M 305 424 L 235 424 L 235 186 L 288 186" class="fc-edge" stroke-dasharray="6,4" />
+          <text x="192" y="380" class="fc-label" style="fill:#475569;">More?</text>
+
+          <!-- Edge: Done -> Results -->
+          <line x1="410" y1="448" x2="410" y2="480" class="fc-edge" />
+          <text x="420" y="468" class="fc-label" style="fill:#475569;">All processed</text>
+
+          <!-- Output / End -->
+          <rect x="260" y="482" width="300" height="58" rx="29" fill="#162033" />
+          <text x="410" y="504" class="fc-text" style="fill:#ffffff;">Compute Hit Rate &amp; Display Results</text>
+          <text x="410" y="523" class="fc-sub" style="fill:#bfdbfe;">Hit Rate = (hits ÷ total accesses) × 100</text>
+        </svg>
+      </div>
     </section>
 
     <footer>
