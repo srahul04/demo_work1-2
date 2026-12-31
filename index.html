@@ -1,0 +1,1364 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FIFO Cache Simulator — Computer Architecture Demo</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --surface: #ffffff;
+      --surface-alt: #f8fafc;
+      --border: #dde3ec;
+      --border-strong: #c5cedb;
+      --text: #162033;
+      --text-muted: #526077;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --primary-soft: #eff6ff;
+      --hit: #0f766e;
+      --hit-bg: #e6f7f5;
+      --hit-border: #99e2d9;
+      --miss: #b91c1c;
+      --miss-bg: #fef2f2;
+      --miss-border: #fecaca;
+      --evict: #b45309;
+      --evict-bg: #fffbeb;
+      --evict-border: #fde68a;
+      --radius: 12px;
+      --radius-sm: 8px;
+      --shadow: 0 1px 3px rgba(15, 23, 42, 0.06), 0 4px 14px rgba(15, 23, 42, 0.04);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 28px 18px 56px;
+    }
+
+    /* Header */
+    .hero {
+      background: linear-gradient(135deg, #162033 0%, #1e3a8a 100%);
+      color: #ffffff;
+      border-radius: 16px;
+      padding: 28px 32px;
+      box-shadow: 0 10px 28px rgba(30, 58, 138, 0.18);
+      margin-bottom: 24px;
+    }
+
+    .hero-eyebrow {
+      display: inline-block;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #bfdbfe;
+      background: rgba(255, 255, 255, 0.12);
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-bottom: 10px;
+    }
+
+    .hero h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.6rem, 3vw, 2.2rem);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .hero p {
+      margin: 0;
+      max-width: 68ch;
+      color: #dbeafe;
+      font-size: 1rem;
+    }
+
+    /* STAR Grid */
+    .star-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+
+    .star-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .star-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .star-badge {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 0.95rem;
+      color: #ffffff;
+      flex-shrink: 0;
+    }
+
+    .star-s { background: #1d4ed8; }
+    .star-t { background: #0f766e; }
+    .star-a { background: #b45309; }
+    .star-r { background: #4338ca; }
+
+    .star-card h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .star-card p {
+      margin: 0;
+      font-size: 0.87rem;
+      color: var(--text-muted);
+    }
+
+    /* Main Panel Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 22px 24px;
+      box-shadow: var(--shadow);
+      margin-bottom: 22px;
+    }
+
+    .card-title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card-subtitle {
+      font-size: 0.86rem;
+      color: var(--text-muted);
+    }
+
+    /* Form Controls */
+    .controls-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 170px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .field label {
+      display: block;
+      font-size: 0.88rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+      color: var(--text);
+    }
+
+    .field input[type="text"],
+    .field input[type="number"] {
+      width: 100%;
+      padding: 10px 13px;
+      font-family: var(--mono);
+      font-size: 0.95rem;
+      color: var(--text);
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
+      transition: border-color 0.15s ease, box-shadow 0.15s ease, background 0.15s ease;
+    }
+
+    .field input:focus {
+      outline: none;
+      background: #ffffff;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.16);
+    }
+
+    .field input[aria-invalid="true"] {
+      border-color: var(--miss);
+      box-shadow: 0 0 0 3px rgba(185, 28, 28, 0.12);
+    }
+
+    .field-hint {
+      margin: 6px 0 0;
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .presets {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+      margin-top: 12px;
+    }
+
+    .presets-label {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    .preset-btn {
+      font-family: var(--sans);
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--primary);
+      background: var(--primary-soft);
+      border: 1px solid #bfdbfe;
+      border-radius: 999px;
+      padding: 4px 11px;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .preset-btn:hover {
+      background: #dbeafe;
+      border-color: #93c5fd;
+    }
+
+    .actions-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 18px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      font-family: var(--sans);
+      font-size: 0.92rem;
+      font-weight: 600;
+      padding: 10px 18px;
+      border-radius: var(--radius-sm);
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease, transform 0.05s ease;
+    }
+
+    .btn:active {
+      transform: translateY(1px);
+    }
+
+    .btn:focus-visible,
+    .preset-btn:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background: var(--surface);
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+
+    .btn-secondary:hover {
+      background: var(--surface-alt);
+    }
+
+    .btn-sm {
+      font-size: 0.84rem;
+      padding: 6px 12px;
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* Validation Error */
+    .error-banner {
+      display: none;
+      margin-top: 14px;
+      padding: 11px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--miss-bg);
+      border: 1px solid var(--miss-border);
+      color: var(--miss);
+      font-size: 0.88rem;
+      font-weight: 500;
+    }
+
+    .error-banner.visible {
+      display: block;
+    }
+
+    /* Summary Metrics */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .metric-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+    }
+
+    .metric-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+
+    .metric-value {
+      font-family: var(--mono);
+      font-size: 1.7rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1.15;
+    }
+
+    .metric-card.hit .metric-value { color: var(--hit); }
+    .metric-card.miss .metric-value { color: var(--miss); }
+    .metric-card.rate .metric-value { color: var(--primary); }
+
+    .metric-sub {
+      margin-top: 4px;
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      font-family: var(--mono);
+    }
+
+    .rate-bar {
+      margin-top: 8px;
+      height: 7px;
+      width: 100%;
+      background: var(--miss-bg);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    .rate-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #0d9488, #2563eb);
+      transition: width 0.25s ease;
+    }
+
+    /* Visual Cache Queue */
+    .playback-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .step-indicator {
+      font-family: var(--mono);
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      padding: 0 6px;
+    }
+
+    .queue-wrapper {
+      background: var(--surface-alt);
+      border: 1px dashed var(--border-strong);
+      border-radius: var(--radius-sm);
+      padding: 18px;
+      margin-top: 12px;
+    }
+
+    .queue-legend {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+      margin-bottom: 10px;
+    }
+
+    .queue-slots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+
+    .cache-slot {
+      min-width: 82px;
+      height: 72px;
+      border-radius: 10px;
+      border: 2px solid var(--border-strong);
+      background: var(--surface);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 10px;
+      transition: transform 0.15s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .cache-slot.empty {
+      border-style: dashed;
+      background: transparent;
+      color: #94a3b8;
+    }
+
+    .cache-slot.hit {
+      border-color: var(--hit);
+      background: var(--hit-bg);
+      transform: translateY(-2px);
+    }
+
+    .cache-slot.loaded {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      transform: translateY(-2px);
+    }
+
+    .slot-addr {
+      font-family: var(--mono);
+      font-size: 1.25rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .slot-tag {
+      font-size: 0.68rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .step-explanation {
+      margin-top: 14px;
+      padding: 12px 14px;
+      border-radius: var(--radius-sm);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 0.92rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 0.76rem;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      text-transform: uppercase;
+      white-space: nowrap;
+    }
+
+    .badge-hit {
+      color: var(--hit);
+      background: var(--hit-bg);
+      border: 1px solid var(--hit-border);
+    }
+
+    .badge-miss {
+      color: var(--miss);
+      background: var(--miss-bg);
+      border: 1px solid var(--miss-border);
+    }
+
+    .badge-evict {
+      color: var(--evict);
+      background: var(--evict-bg);
+      border: 1px solid var(--evict-border);
+      margin-left: 6px;
+    }
+
+    /* Trace Table */
+    .table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.91rem;
+      min-width: 580px;
+    }
+
+    thead th {
+      text-align: left;
+      padding: 11px 14px;
+      background: var(--surface-alt);
+      border-bottom: 1px solid var(--border);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-muted);
+    }
+
+    tbody tr {
+      border-bottom: 1px solid var(--border);
+      cursor: pointer;
+      transition: background 0.12s ease;
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background: #f1f5f9;
+    }
+
+    tbody tr.active-row {
+      background: var(--primary-soft);
+      box-shadow: inset 3px 0 0 var(--primary);
+    }
+
+    tbody td {
+      padding: 11px 14px;
+      vertical-align: middle;
+    }
+
+    .mono {
+      font-family: var(--mono);
+      font-weight: 600;
+    }
+
+    .cache-pills {
+      display: inline-flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .cache-pill {
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: var(--surface-alt);
+      border: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+
+    .cache-pill.is-new {
+      background: var(--primary-soft);
+      border-color: #93c5fd;
+      color: #1e40af;
+    }
+
+    .cache-pill.is-hit {
+      background: var(--hit-bg);
+      border-color: var(--hit-border);
+      color: var(--hit);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 28px 16px;
+      color: var(--text-muted);
+      font-size: 0.92rem;
+    }
+
+    .fifo-note {
+      margin-top: 14px;
+      padding: 12px 15px;
+      border-left: 4px solid var(--primary);
+      background: var(--primary-soft);
+      border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+      font-size: 0.88rem;
+      color: #1e3a8a;
+    }
+
+    footer {
+      text-align: center;
+      color: var(--text-muted);
+      font-size: 0.82rem;
+      margin-top: 12px;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 900px) {
+      .star-grid,
+      .metrics-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 600px) {
+      .container {
+        padding: 16px 12px 40px;
+      }
+
+      .hero {
+        padding: 22px 20px;
+      }
+
+      .card {
+        padding: 18px 16px;
+      }
+
+      .star-grid,
+      .controls-grid,
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .actions-row .btn {
+        flex: 1 1 auto;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="container">
+    <!-- Hero -->
+    <header class="hero">
+      <span class="hero-eyebrow">Computer Architecture Lab</span>
+      <h1>FIFO Cache Simulator</h1>
+      <p>
+        Explore how a CPU cache stores recent memory addresses using the
+        <strong>First In, First Out (FIFO)</strong> replacement policy — explained
+        step by step with the STAR method.
+      </p>
+    </header>
+
+    <!-- STAR Method Explanation -->
+    <section class="star-grid" aria-label="STAR method project overview">
+      <article class="star-card">
+        <div class="star-header">
+          <span class="star-badge star-s" aria-hidden="true">S</span>
+          <h2>Situation</h2>
+        </div>
+        <p>
+          CPUs access main memory slowly compared to processor speed, so they use
+          small, fast caches to keep frequently needed data close to the processor.
+        </p>
+      </article>
+
+      <article class="star-card">
+        <div class="star-header">
+          <span class="star-badge star-t" aria-hidden="true">T</span>
+          <h2>Task</h2>
+        </div>
+        <p>
+          Simulate a sequence of memory address requests and observe when the
+          cache produces hits, misses, and entry replacements.
+        </p>
+      </article>
+
+      <article class="star-card">
+        <div class="star-header">
+          <span class="star-badge star-a" aria-hidden="true">A</span>
+          <h2>Action</h2>
+        </div>
+        <p>
+          Apply <strong>FIFO</strong>: check if each address is cached. On a miss,
+          if the cache is full, remove the oldest loaded entry before inserting the new one.
+        </p>
+      </article>
+
+      <article class="star-card">
+        <div class="star-header">
+          <span class="star-badge star-r" aria-hidden="true">R</span>
+          <h2>Result</h2>
+        </div>
+        <p>
+          Review the full step-by-step trace table, live cache queue state, and
+          performance totals: accesses, hits, misses, and hit rate.
+        </p>
+      </article>
+    </section>
+
+    <!-- Simulation Controls -->
+    <section class="card" aria-labelledby="controls-heading">
+      <div class="card-title-row">
+        <h2 id="controls-heading">Configure Simulation</h2>
+        <span class="card-subtitle">Enter comma-separated memory addresses and choose cache capacity.</span>
+      </div>
+
+      <form id="sim-form" novalidate>
+        <div class="controls-grid">
+          <div class="field">
+            <label for="address-input">Memory Address Sequence (comma-separated)</label>
+            <input
+              type="text"
+              id="address-input"
+              name="addresses"
+              value="1, 2, 3, 1, 4, 2, 5, 1"
+              placeholder="e.g., 1, 2, 3, 1, 4, 2, 5, 1"
+              autocomplete="off"
+              aria-describedby="address-hint error-banner"
+            />
+            <p class="field-hint" id="address-hint">
+              Accepts integers or short hex/block labels (e.g., <code>1, 2, 3</code> or <code>A0, A4, A0</code>). Max 100 accesses.
+            </p>
+          </div>
+
+          <div class="field">
+            <label for="capacity-input">Cache Capacity (slots)</label>
+            <input
+              type="number"
+              id="capacity-input"
+              name="capacity"
+              min="1"
+              max="16"
+              step="1"
+              value="3"
+              aria-describedby="capacity-hint error-banner"
+            />
+            <p class="field-hint" id="capacity-hint">Whole number from 1 to 16.</p>
+          </div>
+        </div>
+
+        <div class="presets" aria-label="Example sequences">
+          <span class="presets-label">Try preset:</span>
+          <button type="button" class="preset-btn" data-seq="1, 2, 3, 1, 4, 2, 5, 1" data-cap="3">
+            Default (cap 3)
+          </button>
+          <button type="button" class="preset-btn" data-seq="1, 2, 1, 2, 3, 3, 2, 1" data-cap="3">
+            High Locality (cap 3)
+          </button>
+          <button type="button" class="preset-btn" data-seq="1, 2, 3, 4, 1, 2, 3, 4" data-cap="3">
+            FIFO Thrashing (cap 3)
+          </button>
+        </div>
+
+        <div id="error-banner" class="error-banner" role="alert" aria-live="assertive"></div>
+
+        <div class="actions-row">
+          <button type="submit" id="run-btn" class="btn btn-primary">
+            Run Simulation
+          </button>
+          <button type="button" id="reset-btn" class="btn btn-secondary">
+            Reset
+          </button>
+        </div>
+      </form>
+    </section>
+
+    <!-- Summary Metrics -->
+    <section class="metrics-grid" aria-label="Simulation summary metrics">
+      <div class="metric-card">
+        <div class="metric-label">Total Accesses</div>
+        <div class="metric-value" id="metric-total">0</div>
+        <div class="metric-sub">Memory requests processed</div>
+      </div>
+
+      <div class="metric-card hit">
+        <div class="metric-label">Cache Hits</div>
+        <div class="metric-value" id="metric-hits">0</div>
+        <div class="metric-sub" id="metric-hit-sub">Found in cache</div>
+      </div>
+
+      <div class="metric-card miss">
+        <div class="metric-label">Cache Misses</div>
+        <div class="metric-value" id="metric-misses">0</div>
+        <div class="metric-sub" id="metric-evict-sub">0 replacements</div>
+      </div>
+
+      <div class="metric-card rate">
+        <div class="metric-label">Hit Rate</div>
+        <div class="metric-value" id="metric-rate">0.0%</div>
+        <div class="metric-sub" id="metric-formula">hits ÷ total × 100</div>
+        <div class="rate-bar" aria-hidden="true">
+          <div class="rate-bar-fill" id="rate-bar-fill"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Interactive FIFO Queue Visualizer -->
+    <section class="card" aria-labelledby="queue-heading">
+      <div class="card-title-row">
+        <div>
+          <h2 id="queue-heading">FIFO Cache Queue State</h2>
+          <span class="card-subtitle">Click any row below or use playback controls to inspect each step.</span>
+        </div>
+        <div class="playback-controls" aria-label="Step-by-step playback controls">
+          <button type="button" id="prev-btn" class="btn btn-secondary btn-sm" aria-label="Previous step">← Prev</button>
+          <span class="step-indicator" id="step-indicator">Step 0 / 0</span>
+          <button type="button" id="next-btn" class="btn btn-secondary btn-sm" aria-label="Next step">Next →</button>
+          <button type="button" id="play-btn" class="btn btn-primary btn-sm" aria-label="Auto-play steps">▶ Play</button>
+        </div>
+      </div>
+
+      <div class="queue-wrapper">
+        <div class="queue-legend">
+          <span>← Oldest (Next Evicted)</span>
+          <span id="capacity-label">Capacity: 3 slots</span>
+          <span>Newest (Last Inserted) →</span>
+        </div>
+        <div class="queue-slots" id="queue-slots" aria-live="polite">
+          <div class="cache-slot empty"><span class="slot-addr">—</span><span class="slot-tag">Empty</span></div>
+        </div>
+      </div>
+
+      <div class="step-explanation" id="step-explanation" aria-live="polite">
+        Run the simulation to inspect how FIFO handles each memory address.
+      </div>
+    </section>
+
+    <!-- Step-by-Step Results Table -->
+    <section class="card" aria-labelledby="table-heading">
+      <div class="card-title-row">
+        <h2 id="table-heading">Step-by-Step Trace Table</h2>
+        <span class="card-subtitle">Cache contents are listed in FIFO order from oldest (left) to newest (right).</span>
+      </div>
+
+      <div class="table-wrap">
+        <table aria-describedby="table-heading">
+          <thead>
+            <tr>
+              <th scope="col">Step</th>
+              <th scope="col">Address</th>
+              <th scope="col">Outcome</th>
+              <th scope="col">Action / Replacement</th>
+              <th scope="col">Cache Contents After Step</th>
+            </tr>
+          </thead>
+          <tbody id="results-tbody">
+            <tr>
+              <td colspan="5" class="empty-state">No simulation results yet.</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p class="fifo-note">
+        <strong>Key FIFO Insight:</strong> A cache <em>hit</em> does <strong>not</strong> change an entry's position in the queue.
+        For example, in the default sequence <code>1, 2, 3, 1, 4, 2, 5, 1</code> with capacity <code>3</code>,
+        address <code>1</code> hits on Step 4, yet it is still evicted on Step 5 when <code>4</code> arrives because
+        <code>1</code> was the <em>first</em> item loaded.
+      </p>
+    </section>
+
+    <footer>
+      Single-file HTML/CSS/JS simulation — no external libraries or server required.
+    </footer>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const DEFAULT_SEQUENCE = "1, 2, 3, 1, 4, 2, 5, 1";
+      const DEFAULT_CAPACITY = 3;
+      const MAX_ACCESSES = 100;
+      const MIN_CAPACITY = 1;
+      const MAX_CAPACITY = 16;
+
+      // DOM References
+      const form = document.getElementById("sim-form");
+      const addressInput = document.getElementById("address-input");
+      const capacityInput = document.getElementById("capacity-input");
+      const resetBtn = document.getElementById("reset-btn");
+      const errorBanner = document.getElementById("error-banner");
+
+      const metricTotal = document.getElementById("metric-total");
+      const metricHits = document.getElementById("metric-hits");
+      const metricMisses = document.getElementById("metric-misses");
+      const metricEvictSub = document.getElementById("metric-evict-sub");
+      const metricRate = document.getElementById("metric-rate");
+      const metricFormula = document.getElementById("metric-formula");
+      const rateBarFill = document.getElementById("rate-bar-fill");
+
+      const prevBtn = document.getElementById("prev-btn");
+      const nextBtn = document.getElementById("next-btn");
+      const playBtn = document.getElementById("play-btn");
+      const stepIndicator = document.getElementById("step-indicator");
+      const capacityLabel = document.getElementById("capacity-label");
+      const queueSlots = document.getElementById("queue-slots");
+      const stepExplanation = document.getElementById("step-explanation");
+      const resultsTbody = document.getElementById("results-tbody");
+
+      const presetButtons = document.querySelectorAll(".preset-btn");
+
+      // Simulation State
+      let currentSteps = [];
+      let currentCapacity = DEFAULT_CAPACITY;
+      let activeStepIndex = -1;
+      let playTimerId = null;
+
+      /**
+       * Parse and validate the user's comma-separated address sequence and cache capacity.
+       * Returns either { error: string } or { addresses: string[], capacity: number }.
+       */
+      function parseInputs(rawSequence, rawCapacity) {
+        const trimmedSeq = rawSequence.trim();
+        if (!trimmedSeq) {
+          return {
+            error: "Please enter at least one memory address separated by commas (for example: 1, 2, 3, 1).",
+            field: "address"
+          };
+        }
+
+        const parts = trimmedSeq.split(",");
+        const addresses = [];
+
+        for (let i = 0; i < parts.length; i += 1) {
+          const token = parts[i].trim();
+          if (!token) {
+            return {
+              error: "Found an empty address between commas. Check for leading, trailing, or double commas.",
+              field: "address"
+            };
+          }
+          if (!/^[a-zA-Z0-9_-]{1,12}$/.test(token)) {
+            return {
+              error: `Invalid address "${token}". Use letters, numbers, hyphens, or underscores (up to 12 characters).`,
+              field: "address"
+            };
+          }
+          addresses.push(token);
+        }
+
+        if (addresses.length > MAX_ACCESSES) {
+          return {
+            error: `Please enter ${MAX_ACCESSES} or fewer addresses so the trace stays readable (you entered ${addresses.length}).`,
+            field: "address"
+          };
+        }
+
+        const capNum = Number(rawCapacity);
+        if (
+          rawCapacity.trim() === "" ||
+          !Number.isInteger(capNum) ||
+          capNum < MIN_CAPACITY ||
+          capNum > MAX_CAPACITY
+        ) {
+          return {
+            error: `Cache capacity must be a whole number between ${MIN_CAPACITY} and ${MAX_CAPACITY}.`,
+            field: "capacity"
+          };
+        }
+
+        return { addresses, capacity: capNum };
+      }
+
+      /**
+       * Core FIFO (First In, First Out) Cache Simulation Logic.
+       * - Queue index 0 holds the oldest entry (next to be evicted).
+       * - Hits do NOT reorder the queue.
+       * - On a miss when full, shift() removes the oldest entry before push() adds the new one.
+       */
+      function simulateFIFO(addresses, capacity) {
+        const cache = [];
+        const steps = [];
+        let hits = 0;
+        let misses = 0;
+        let evictions = 0;
+
+        for (let i = 0; i < addresses.length; i += 1) {
+          const address = addresses[i];
+          const isHit = cache.includes(address);
+          let evicted = null;
+          let actionText = "";
+
+          if (isHit) {
+            hits += 1;
+            actionText = `Found "${address}" in cache (FIFO order unchanged)`;
+          } else {
+            misses += 1;
+            if (cache.length >= capacity) {
+              // Remove the oldest entry (front of the FIFO queue)
+              evicted = cache.shift();
+              evictions += 1;
+              actionText = `Evicted oldest "${evicted}", loaded "${address}"`;
+            } else {
+              actionText = `Loaded "${address}" into empty slot`;
+            }
+            // Insert the new address at the back of the FIFO queue
+            cache.push(address);
+          }
+
+          steps.push({
+            step: i + 1,
+            address,
+            outcome: isHit ? "HIT" : "MISS",
+            evicted,
+            actionText,
+            cacheAfter: cache.slice()
+          });
+        }
+
+        const total = addresses.length;
+        const hitRate = total > 0 ? (hits / total) * 100 : 0;
+
+        return {
+          steps,
+          summary: { total, hits, misses, evictions, hitRate }
+        };
+      }
+
+      function clearError() {
+        errorBanner.textContent = "";
+        errorBanner.classList.remove("visible");
+        addressInput.removeAttribute("aria-invalid");
+        capacityInput.removeAttribute("aria-invalid");
+      }
+
+      function showError(message, field) {
+        errorBanner.textContent = message;
+        errorBanner.classList.add("visible");
+        if (field === "address") {
+          addressInput.setAttribute("aria-invalid", "true");
+          addressInput.focus();
+        } else if (field === "capacity") {
+          capacityInput.setAttribute("aria-invalid", "true");
+          capacityInput.focus();
+        }
+      }
+
+      function stopPlayback() {
+        if (playTimerId !== null) {
+          window.clearInterval(playTimerId);
+          playTimerId = null;
+        }
+        playBtn.textContent = "▶ Play";
+        playBtn.setAttribute("aria-label", "Auto-play steps");
+      }
+
+      function renderSummary(summary) {
+        metricTotal.textContent = String(summary.total);
+        metricHits.textContent = String(summary.hits);
+        metricMisses.textContent = String(summary.misses);
+        metricEvictSub.textContent = `${summary.evictions} replacement${summary.evictions === 1 ? "" : "s"}`;
+        metricRate.textContent = `${summary.hitRate.toFixed(1)}%`;
+        metricFormula.textContent = summary.total > 0
+          ? `${summary.hits} ÷ ${summary.total} × 100`
+          : "hits ÷ total × 100";
+        rateBarFill.style.width = `${Math.max(0, Math.min(100, summary.hitRate))}%`;
+      }
+
+      function renderTable(steps) {
+        resultsTbody.innerHTML = "";
+
+        if (steps.length === 0) {
+          const row = document.createElement("tr");
+          const cell = document.createElement("td");
+          cell.colSpan = 5;
+          cell.className = "empty-state";
+          cell.textContent = "No simulation results yet.";
+          row.appendChild(cell);
+          resultsTbody.appendChild(row);
+          return;
+        }
+
+        steps.forEach((item, index) => {
+          const tr = document.createElement("tr");
+          tr.dataset.index = String(index);
+          tr.tabIndex = 0;
+          tr.setAttribute("aria-label", `Inspect step ${item.step}, address ${item.address}, ${item.outcome}`);
+
+          // Step
+          const tdStep = document.createElement("td");
+          tdStep.className = "mono";
+          tdStep.textContent = String(item.step);
+          tr.appendChild(tdStep);
+
+          // Address
+          const tdAddr = document.createElement("td");
+          tdAddr.className = "mono";
+          tdAddr.textContent = item.address;
+          tr.appendChild(tdAddr);
+
+          // Outcome badge
+          const tdOutcome = document.createElement("td");
+          const badge = document.createElement("span");
+          badge.className = item.outcome === "HIT" ? "badge badge-hit" : "badge badge-miss";
+          badge.textContent = item.outcome;
+          tdOutcome.appendChild(badge);
+          if (item.evicted !== null) {
+            const evBadge = document.createElement("span");
+            evBadge.className = "badge badge-evict";
+            evBadge.textContent = `Evict ${item.evicted}`;
+            tdOutcome.appendChild(evBadge);
+          }
+          tr.appendChild(tdOutcome);
+
+          // Action / Replacement description
+          const tdAction = document.createElement("td");
+          tdAction.textContent = item.actionText;
+          tr.appendChild(tdAction);
+
+          // Cache contents after step
+          const tdCache = document.createElement("td");
+          const pills = document.createElement("div");
+          pills.className = "cache-pills";
+
+          item.cacheAfter.forEach((val, slotIdx) => {
+            const pill = document.createElement("span");
+            pill.className = "cache-pill";
+            if (item.outcome === "HIT" && val === item.address) {
+              pill.classList.add("is-hit");
+            } else if (item.outcome === "MISS" && slotIdx === item.cacheAfter.length - 1) {
+              pill.classList.add("is-new");
+            }
+            pill.textContent = val;
+            pills.appendChild(pill);
+          });
+
+          tdCache.appendChild(pills);
+          tr.appendChild(tdCache);
+
+          tr.addEventListener("click", () => {
+            stopPlayback();
+            selectStep(index);
+          });
+
+          tr.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              stopPlayback();
+              selectStep(index);
+            }
+          });
+
+          resultsTbody.appendChild(tr);
+        });
+      }
+
+      function renderQueue(stepItem, capacity) {
+        capacityLabel.textContent = `Capacity: ${capacity} slot${capacity === 1 ? "" : "s"}`;
+        queueSlots.innerHTML = "";
+
+        const contents = stepItem ? stepItem.cacheAfter : [];
+
+        for (let i = 0; i < capacity; i += 1) {
+          const slot = document.createElement("div");
+          slot.className = "cache-slot";
+
+          const addrEl = document.createElement("span");
+          addrEl.className = "slot-addr";
+
+          const tagEl = document.createElement("span");
+          tagEl.className = "slot-tag";
+
+          if (i < contents.length) {
+            const val = contents[i];
+            addrEl.textContent = val;
+
+            if (stepItem && stepItem.outcome === "HIT" && val === stepItem.address) {
+              slot.classList.add("hit");
+              tagEl.textContent = i === 0 ? "Oldest • HIT" : "HIT";
+            } else if (stepItem && stepItem.outcome === "MISS" && i === contents.length - 1) {
+              slot.classList.add("loaded");
+              tagEl.textContent = i === 0 ? "Oldest • New" : "Loaded";
+            } else if (i === 0) {
+              tagEl.textContent = "Oldest";
+            } else if (i === contents.length - 1) {
+              tagEl.textContent = "Newest";
+            } else {
+              tagEl.textContent = `Slot ${i + 1}`;
+            }
+          } else {
+            slot.classList.add("empty");
+            addrEl.textContent = "—";
+            tagEl.textContent = "Empty";
+          }
+
+          slot.appendChild(addrEl);
+          slot.appendChild(tagEl);
+          queueSlots.appendChild(slot);
+        }
+
+        if (!stepItem) {
+          stepExplanation.textContent = "Run the simulation to inspect how FIFO handles each memory address.";
+          return;
+        }
+
+        stepExplanation.innerHTML = "";
+        const stepTag = document.createElement("strong");
+        stepTag.textContent = `Step ${stepItem.step} — Address "${stepItem.address}":`;
+        stepExplanation.appendChild(stepTag);
+
+        const badge = document.createElement("span");
+        badge.className = stepItem.outcome === "HIT" ? "badge badge-hit" : "badge badge-miss";
+        badge.textContent = stepItem.outcome;
+        stepExplanation.appendChild(badge);
+
+        const detail = document.createElement("span");
+        detail.textContent = stepItem.actionText + ".";
+        stepExplanation.appendChild(detail);
+      }
+
+      function updatePlaybackButtons() {
+        const total = currentSteps.length;
+        if (total === 0) {
+          stepIndicator.textContent = "Step 0 / 0";
+          prevBtn.disabled = true;
+          nextBtn.disabled = true;
+          playBtn.disabled = true;
+          return;
+        }
+
+        stepIndicator.textContent = `Step ${activeStepIndex + 1} / ${total}`;
+        prevBtn.disabled = activeStepIndex <= 0;
+        nextBtn.disabled = activeStepIndex >= total - 1;
+        playBtn.disabled = false;
+      }
+
+      function selectStep(index) {
+        if (currentSteps.length === 0) {
+          activeStepIndex = -1;
+          renderQueue(null, currentCapacity);
+          updatePlaybackButtons();
+          return;
+        }
+
+        const clamped = Math.max(0, Math.min(currentSteps.length - 1, index));
+        activeStepIndex = clamped;
+
+        const rows = resultsTbody.querySelectorAll("tr");
+        rows.forEach((row) => {
+          row.classList.toggle("active-row", Number(row.dataset.index) === clamped);
+        });
+
+        renderQueue(currentSteps[clamped], currentCapacity);
+        updatePlaybackButtons();
+      }
+
+      function runSimulation() {
+        stopPlayback();
+        clearError();
+
+        const parsed = parseInputs(addressInput.value, capacityInput.value);
+        if (parsed.error) {
+          showError(parsed.error, parsed.field);
+          return;
+        }
+
+        const { steps, summary } = simulateFIFO(parsed.addresses, parsed.capacity);
+        currentSteps = steps;
+        currentCapacity = parsed.capacity;
+
+        renderSummary(summary);
+        renderTable(steps);
+        selectStep(steps.length - 1);
+      }
+
+      function resetSimulation() {
+        stopPlayback();
+        clearError();
+        addressInput.value = DEFAULT_SEQUENCE;
+        capacityInput.value = String(DEFAULT_CAPACITY);
+        runSimulation();
+      }
+
+      // Event Listeners
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        runSimulation();
+      });
+
+      resetBtn.addEventListener("click", resetSimulation);
+
+      presetButtons.forEach((btn) => {
+        btn.addEventListener("click", () => {
+          addressInput.value = btn.dataset.seq || DEFAULT_SEQUENCE;
+          capacityInput.value = btn.dataset.cap || String(DEFAULT_CAPACITY);
+          runSimulation();
+        });
+      });
+
+      prevBtn.addEventListener("click", () => {
+        stopPlayback();
+        selectStep(activeStepIndex - 1);
+      });
+
+      nextBtn.addEventListener("click", () => {
+        stopPlayback();
+        selectStep(activeStepIndex + 1);
+      });
+
+      playBtn.addEventListener("click", () => {
+        if (playTimerId !== null) {
+          stopPlayback();
+          return;
+        }
+        if (currentSteps.length === 0) return;
+
+        // Start from the beginning if already at the last step
+        if (activeStepIndex >= currentSteps.length - 1) {
+          selectStep(0);
+        }
+
+        playBtn.textContent = "⏸ Pause";
+        playBtn.setAttribute("aria-label", "Pause auto-play");
+
+        playTimerId = window.setInterval(() => {
+          if (activeStepIndex >= currentSteps.length - 1) {
+            stopPlayback();
+            return;
+          }
+          selectStep(activeStepIndex + 1);
+        }, 900);
+      });
+
+      // Run default example automatically on first load for an immediate demo
+      runSimulation();
+    })();
+  </script>
+</body>
+</html>
