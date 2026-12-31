@@ -4,7 +4,7 @@ A beginner-friendly, responsive, single-page **FIFO (First In, First Out) Cache 
 
 ## Live Demo (GitHub Pages)
 - **URL:** `https://srahul04.github.io/demo_work1-2/`
-- Deployed automatically from `main` via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) once GitHub Pages is set to **Source: GitHub Actions** in repository Settings.
+- Deployed directly from the `main` branch (`/ (root)`) with `.nojekyll` enabled so `index.html` is served cleanly as a static site.
 
 ## How to Run Locally
 Open [`index.html`](index.html) directly in any modern web browser.
@@ -37,7 +37,7 @@ Input sequence: `1, 2, 3, 1, 4, 2, 5, 1` with cache capacity `3`:
 ## Files
 - `index.html` — Complete self-contained simulator (HTML, CSS, vanilla JS, inline SVG flowchart).
 - `FLOWCHART.md` — Mermaid flowchart of the FIFO simulation algorithm.
-- `.github/workflows/pages.yml` — GitHub Actions workflow for GitHub Pages deployment.
+- `.nojekyll` — Tells GitHub Pages to serve the static site directly without Jekyll processing.
 - `PLAN.md` — Project plan and checklist.
 - `VERIFICATION.md` — Logic and UI verification record.
 - `requirements.txt` — Original project requirements.
